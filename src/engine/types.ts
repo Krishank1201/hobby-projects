@@ -15,12 +15,19 @@ export type CharacterMood =
   | 'SHOCKED'
   | 'FURIOUS';
 
+export interface DiegeticSignals {
+  readonly balanceTilt: number;
+  readonly lootLevel: number;
+  readonly platformShrink: number;
+  readonly payoffReveal: number;
+}
+
 export interface ScenarioPlugin<
   TPlayer extends string = string,
   TAction extends string = string,
   TPayoff extends number = number,
   TEquilibrium = unknown,
-  TDiegeticProps = Readonly<Record<string, unknown>>,
+  TDiegeticProps = DiegeticSignals,
 > {
   readonly id: string;
   readonly act: ActId;

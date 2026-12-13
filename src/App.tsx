@@ -1,6 +1,23 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Activity, ArrowUpRight, Eye, GitBranch, Shield } from 'lucide-react';
+import { Activity, ArrowUpRight, Eye, GitBranch, Shield, X } from 'lucide-react';
+import { ARCHETYPES } from './engine/archetypes';
+import type { CharacterMood, GamePhase } from './engine/types';
+
+const CartoonStage = import.meta.env.DEV
+  ? lazy(() =>
+      import('./stage/CartoonStage').then((module) => ({ default: module.CartoonStage })),
+    )
+  : null;
+
+const previewMoods: readonly CharacterMood[] = [
+  'IDLE',
+  'NERVOUS',
+  'SMUG',
+  'SHOCKED',
+  'FURIOUS',
+];
+const previewPhases: readonly GamePhase[] = ['LOBBY', 'COMMIT', 'REVEAL', 'XRAY'];
 
 interface FlavorResult {
   text: string;
@@ -10,6 +27,18 @@ interface FlavorResult {
 export default function App() {
   const [health, setHealth] = useState<'idle' | 'checking' | 'answered' | 'error'>('idle');
   const [source, setSource] = useState('');
+  const [stageOpen, setStageOpen] = useState(false);
+  const [previewMood, setPreviewMood] = useState<CharacterMood>('IDLE');
+  const [previewPhase, setPreviewPhase] = useState<GamePhase>('LOBBY');
+
+  useEffect(() => {
+    if (!stageOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [stageOpen]);
 
   async function checkFlavorApi() {
     setHealth('checking');
@@ -36,6 +65,7 @@ export default function App() {
   }
 
   return (
+    <>
     <main className="page-shell">
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
@@ -135,5 +165,78 @@ export default function App() {
         <span>THINK TWICE. MOVE ONCE.</span>
       </footer>
     </main>
+    {import.meta.env.DEV && (
+      <>
+        <button className="stage-lab-launch" onClick={() => setStageOpen(true)}>
+          Open 3D stage lab
+        </button>
+        {stageOpen && CartoonStage && (
+          <section className="stage-lab" aria-label="Rival puppet stage preview">
+            <Suspense fallback={<div className="stage-lab-loading">Preparing the tiny theater…</div>}>
+              <CartoonStage
+                phase={previewPhase}
+                showDebug
+                previewMood={previewMood}
+                diegeticSignals={{
+                  balanceTilt: 0.64,
+                  lootLevel: 0.72,
+                  platformShrink: 0.2,
+                  payoffReveal: 0.42,
+                }}
+              />
+            </Suspense>
+            <div className="stage-lab-shade" />
+            <header className="stage-lab-header">
+              <div>
+                <p>QUIET SIGNAL / STAGE LAB</p>
+                <span>{ARCHETYPES.map((archetype) => archetype.name).join('  ·  ')}</span>
+              </div>
+              <button
+                className="stage-lab-close"
+                onClick={() => setStageOpen(false)}
+                aria-label="Close stage lab"
+              >
+                <X size={18} />
+              </button>
+            </header>
+            <div className="stage-lab-controls">
+              <div className="stage-lab-caption">
+                <span>MOOD PREVIEW</span>
+                <p>All five rivals animate together. Pick a mood to compare their tells.</p>
+              </div>
+              <div className="stage-lab-button-groups">
+                <div className="stage-lab-button-row" role="group" aria-label="Preview camera phase">
+                  <span>CAMERA</span>
+                  {previewPhases.map((phase) => (
+                    <button
+                      key={phase}
+                      className={previewPhase === phase ? 'selected' : ''}
+                      onClick={() => setPreviewPhase(phase)}
+                      aria-pressed={previewPhase === phase}
+                    >
+                      {phase}
+                    </button>
+                  ))}
+                </div>
+                <div className="stage-lab-button-row" role="group" aria-label="Preview rival mood">
+                  <span>MOOD</span>
+                  {previewMoods.map((mood) => (
+                    <button
+                      key={mood}
+                      className={previewMood === mood ? 'selected' : ''}
+                      onClick={() => setPreviewMood(mood)}
+                      aria-pressed={previewMood === mood}
+                    >
+                      {mood}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+      </>
+    )}
+    </>
   );
 }
