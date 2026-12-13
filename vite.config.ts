@@ -1,7 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { createAiRouter } from './server/aiRouter.ts';
-import type { FlavorRequest } from './src/engine/flavorTypes.ts';
+import { createAiRouter, type FlavorRequest } from './server/aiRouter.ts';
 
 const MAX_BODY_BYTES = 4096;
 
