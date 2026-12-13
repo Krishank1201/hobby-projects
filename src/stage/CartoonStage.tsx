@@ -11,7 +11,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from 'three';
-import { ARCHETYPES } from '../engine/archetypes.ts';
+import { ARCHETYPES, getArchetype, type ArchetypeId } from '../engine/archetypes.ts';
 import type { CharacterMood, DiegeticSignals, GamePhase } from '../engine/types.ts';
 import { DiegeticProps } from './DiegeticProps.tsx';
 import { RivalPuppet } from './RivalPuppet.tsx';
@@ -20,6 +20,8 @@ interface CartoonStageProps {
   phase?: GamePhase;
   showDebug?: boolean;
   previewMood?: CharacterMood;
+  activeArchetypeId?: ArchetypeId;
+  activeMood?: CharacterMood;
   diegeticSignals?: Partial<DiegeticSignals>;
 }
 
@@ -44,6 +46,8 @@ export function CartoonStage({
   phase = 'LOBBY',
   showDebug = false,
   previewMood = 'IDLE',
+  activeArchetypeId = 'rivet',
+  activeMood = 'IDLE',
   diegeticSignals,
 }: CartoonStageProps) {
   const [gradientMap, setGradientMap] = useState<DataTexture | null>(null);
@@ -111,7 +115,9 @@ export function CartoonStage({
       <CameraRig phase={phase} />
       <RivalLineup
         debug={showDebug}
-        mood={previewMood}
+        previewMood={previewMood}
+        activeArchetypeId={activeArchetypeId}
+        activeMood={activeMood}
         gradientMap={gradientMap}
       />
       <DiegeticProps signals={diegeticSignals} gradientMap={gradientMap} />
@@ -158,21 +164,29 @@ function Backdrop({ gradientMap }: { gradientMap: DataTexture }) {
 
 function RivalLineup({
   debug,
-  mood,
+  previewMood,
+  activeArchetypeId,
+  activeMood,
   gradientMap,
 }: {
   debug: boolean;
-  mood: CharacterMood;
+  previewMood: CharacterMood;
+  activeArchetypeId: ArchetypeId;
+  activeMood: CharacterMood;
   gradientMap: DataTexture;
 }) {
-  const rivals = debug ? ARCHETYPES : ARCHETYPES.slice(0, 1);
+  const activeArchetype = getArchetype(activeArchetypeId);
+  if (!debug && !activeArchetype) {
+    throw new Error(`Unknown rival archetype "${activeArchetypeId}"`);
+  }
+  const rivals = debug ? ARCHETYPES : [activeArchetype!];
   return (
     <group>
       {rivals.map((archetype, index) => (
         <RivalPuppet
           key={archetype.id}
           archetype={archetype}
-          mood={mood}
+          mood={debug ? previewMood : activeMood}
           gradientMap={gradientMap}
           position={debug ? debugPositions[index] : [0, 0.45, 0]}
           scale={debug ? 0.79 : 1.1}

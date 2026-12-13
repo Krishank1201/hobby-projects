@@ -3,12 +3,16 @@ import { motion } from 'framer-motion';
 import { Activity, ArrowUpRight, Eye, GitBranch, Shield, X } from 'lucide-react';
 import { ARCHETYPES } from './engine/archetypes';
 import type { CharacterMood, GamePhase } from './engine/types';
+import { useGameStore } from './store/gameStore';
 
 const CartoonStage = import.meta.env.DEV
   ? lazy(() =>
       import('./stage/CartoonStage').then((module) => ({ default: module.CartoonStage })),
     )
   : null;
+const GameExperience = lazy(() =>
+  import('./ui/GameExperience').then((module) => ({ default: module.GameExperience })),
+);
 
 const previewMoods: readonly CharacterMood[] = [
   'IDLE',
@@ -28,17 +32,18 @@ export default function App() {
   const [health, setHealth] = useState<'idle' | 'checking' | 'answered' | 'error'>('idle');
   const [source, setSource] = useState('');
   const [stageOpen, setStageOpen] = useState(false);
+  const [gameOpen, setGameOpen] = useState(false);
   const [previewMood, setPreviewMood] = useState<CharacterMood>('IDLE');
   const [previewPhase, setPreviewPhase] = useState<GamePhase>('LOBBY');
 
   useEffect(() => {
-    if (!stageOpen) return;
+    if (!stageOpen && !gameOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [stageOpen]);
+  }, [stageOpen, gameOpen]);
 
   async function checkFlavorApi() {
     setHealth('checking');
@@ -108,7 +113,15 @@ export default function App() {
             A small study in trust, risk, and the stories we tell when the
             other player is watching.
           </p>
-          <a className="begin-link" href="#signals">
+          <a
+            className="begin-link"
+            href="#play"
+            onClick={(event) => {
+              event.preventDefault();
+              useGameStore.getState().beginGame();
+              setGameOpen(true);
+            }}
+          >
             Enter the study <ArrowUpRight size={16} />
           </a>
         </motion.div>
@@ -165,6 +178,11 @@ export default function App() {
         <span>THINK TWICE. MOVE ONCE.</span>
       </footer>
     </main>
+    {gameOpen && (
+      <Suspense fallback={<div className="stage-lab-loading">Preparing the study…</div>}>
+        <GameExperience onExit={() => setGameOpen(false)} />
+      </Suspense>
+    )}
     {import.meta.env.DEV && (
       <>
         <button className="stage-lab-launch" onClick={() => setStageOpen(true)}>

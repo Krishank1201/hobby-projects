@@ -122,6 +122,57 @@ export function findPureNashEquilibria<
   });
 }
 
+export function evaluateProfile<
+  TPlayer extends string,
+  TAction extends string,
+>(
+  game: NormalFormGame<TPlayer, TAction>,
+  profile: Profile<TPlayer, TAction>,
+): Readonly<Record<TPlayer, number>> {
+  validateGame(game);
+  for (const player of game.players) {
+    if (!game.actions[player].includes(profile[player])) {
+      throw new Error(`Unknown action "${profile[player]}" for player "${player}"`);
+    }
+  }
+  const payoffs = game.payoffs(profile);
+  const result: Partial<Record<TPlayer, number>> = {};
+  for (const player of game.players) {
+    const payoff = payoffs[player];
+    if (!Number.isFinite(payoff)) {
+      throw new Error(`Missing or invalid payoff for player "${player}"`);
+    }
+    result[player] = payoff;
+  }
+  return result as Readonly<Record<TPlayer, number>>;
+}
+
+export function calculateRegret<
+  TPlayer extends string,
+  TAction extends string,
+>(
+  game: NormalFormGame<TPlayer, TAction>,
+  profile: Profile<TPlayer, TAction>,
+  tolerance = 0,
+): Readonly<Record<TPlayer, number>> {
+  validateGame(game);
+  validateTolerance(tolerance);
+  const currentPayoffs = evaluateProfile(game, profile);
+  const regrets: Partial<Record<TPlayer, number>> = {};
+
+  for (const player of game.players) {
+    let bestPayoff = currentPayoffs[player];
+    for (const action of game.actions[player]) {
+      const payoff = readPayoff(game, withAction(profile, player, action), player);
+      bestPayoff = Math.max(bestPayoff, payoff);
+    }
+    const regret = Math.max(0, bestPayoff - currentPayoffs[player]);
+    regrets[player] = regret <= tolerance ? 0 : regret;
+  }
+
+  return regrets as Readonly<Record<TPlayer, number>>;
+}
+
 export function classifyPayoffStructure<
   TPlayer extends string,
   TAction extends string,
